@@ -336,6 +336,72 @@ body {
   color: #f1d6ff;
 }
 
+.neural-card {
+  /* !important beats Bootstrap's bg-black from the shared card style. */
+  background-color: #12142b !important;
+  color: #f2f2f8;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.neural-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.neural-card__lockup {
+  height: clamp(2.5rem, 5vw, 3.25rem);
+  width: auto;
+  max-width: 100%;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.neural-card__network {
+  width: min(100%, 20rem);
+  height: auto;
+  margin-top: 0.5rem;
+}
+
+/* Signal travelling along a lit connection, as in Neural's opening diagram. */
+.neural-card__flow {
+  stroke-dasharray: 7 9;
+  animation: neural-card-flow 1.1s linear infinite;
+}
+
+@keyframes neural-card-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neural-card__flow {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
+.neural-card hr {
+  width: 100%;
+  border-color: #33365a;
+  opacity: 1;
+}
+
+.neural-card p {
+  color: #a9acc4;
+}
+
+.neural-card__cta,
+.neural-card__cta:hover,
+.neural-card__cta:focus {
+  background: #3d2ee0;
+  color: #fff;
+  font-weight: 700;
+}
+
 @media (min-width: 992px) {
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

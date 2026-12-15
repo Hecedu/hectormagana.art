@@ -5,6 +5,7 @@ import TruffleCard from "../Components/Portfolio/Cards/Projects/TruffleCard";
 import BllageCard from "../Components/Portfolio/Cards/Projects/BllageCard";
 import SoloToolsCard from "../Components/Portfolio/Cards/Projects/SoloToolsCard";
 import PixiePaintCard from "../Components/Portfolio/Cards/Projects/PixiePaintCard";
+import NeuralCard from "../Components/Portfolio/Cards/Projects/NeuralCard";
 import AsciiBanner from "../Components/Portfolio/AsciiBanner";
 import InnerSpaceMessenger from "../Components/Portfolio/InnerSpaceMessenger";
 
@@ -19,6 +20,9 @@ export default function Home() {
           </div>
           <div id="pixiepaint" className="grid-card">
             <PixiePaintCard />
+          </div>
+          <div id="neural" className="grid-card">
+            <NeuralCard />
           </div>
           <div id="cromatic" className="grid-card">
             <CromaticCard />
