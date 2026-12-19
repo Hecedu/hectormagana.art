@@ -2,7 +2,7 @@ import React from "react";
 import { fireEvent } from "@testing-library/dom";
 import { act, render, screen } from "@testing-library/react";
 import AsciiBanner from "./AsciiBanner";
-import { frameText, PROFILE_LINKS, renderAnsiFrame, serializeAnsiFrame, STYLE_NAMES } from "./asciiFrames";
+import { ansiColor, frameText, PROFILE_LINKS, PROFILE_TITLE, renderAnsiBorderCell, renderAnsiFrame, serializeAnsiFrame, STYLE_NAMES, STYLE_TICKS, TICK_MS } from "./asciiFrames";
 
 function mockMotionPreference(reduced: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -44,7 +44,7 @@ test("renders clickable profile links inside the animated frame", () => {
   expect(screen.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "https://docs.google.com/document/d/e/2PACX-1vRvf27qHY0aa3-MtCL6QHPSe5C0iK7vxqAEGT7xALxI_SNLoWf7LSVp_xulV3VpIB8JMiwzpg9ZpB0d/pub");
   expect(frame.querySelectorAll("a")).toHaveLength(3);
   frame.querySelectorAll("a").forEach((link) => expect(link).toHaveStyle({ color: "var(--bbs-ink)" }));
-  expect(frame.textContent).toMatch(/Héctor Magaña[^\n]*\n[^\n]*LinkedIn  GitHub  Resume/);
+  expect(frame.textContent).toMatch(/Héctor Magaña[^\n]*\n[^\n]*Software Engineer[^\n]*\n[^\n]*LinkedIn  GitHub  Resume/);
   expect(Array.from(frame.querySelectorAll("span")).find((span) => span.textContent === "Héctor Magaña"))
     .toHaveStyle({ fontWeight: "700" });
 });
@@ -68,7 +68,7 @@ test("uses denser character grids as the viewport grows", () => {
 
 test("gives the default name full-height lettering in the denser mobile grid", () => {
   const frame = renderAnsiFrame(0, "Héctor Magaña", 20, 40);
-  expect(frame).toHaveLength(34);
+  expect(frame).toHaveLength(35);
   expect(frame.every((row) => row.length === 40)).toBe(true);
   expect(frameText(frame)).toContain("Héctor Magaña");
 });
@@ -106,16 +106,17 @@ test("opens the name prompt only from the upper half of the card without interce
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
-test("keeps the links immediately below the name and inside every border", () => {
+test("keeps the title and then the links immediately below the name and inside every border", () => {
   for (const columns of [40, 72, 120]) {
     for (let style = 0; style < STYLE_NAMES.length; style += 1) {
       const frame = renderAnsiFrame(style, "Héctor Magaña", 20, columns);
       const rows = frame.map((row) => row.map(({ char }) => char).join(""));
       const nameRow = rows.findIndex((row) => row.includes("Héctor Magaña"));
       expect(nameRow).toBeGreaterThan(0);
-      expect(rows[nameRow + 1]).toContain("LinkedIn  GitHub  Resume");
-      expect(frame[nameRow + 1][0].char).not.toBe(" ");
-      expect(frame[nameRow + 1][columns - 1].char).not.toBe(" ");
+      expect(rows[nameRow + 1].slice(1, -1).trim()).toBe(PROFILE_TITLE);
+      expect(rows[nameRow + 2]).toContain("LinkedIn  GitHub  Resume");
+      expect(frame[nameRow + 2][0].char).not.toBe(" ");
+      expect(frame[nameRow + 2][columns - 1].char).not.toBe(" ");
     }
   }
 });
@@ -131,9 +132,10 @@ test("keeps names and links in a compact footer at every width and style", () =>
 
       for (let style = 0; style < STYLE_NAMES.length; style += 1) {
         const rows = renderAnsiFrame(style, name, 20, columns).map((row) => row.map(({ char }) => char).join(""));
-        const nameTop = rows.length - expectedLines.length - 3;
+        const nameTop = rows.length - expectedLines.length - 4;
         expect(rows.slice(nameTop, nameTop + expectedLines.length).map((row) => row.slice(1, -1).trim()))
           .toEqual(expectedLines);
+        expect(rows[rows.length - 4].slice(1, -1).trim()).toBe(PROFILE_TITLE);
         expect(rows[rows.length - 3]).toContain("LinkedIn  GitHub  Resume");
         expect(rows[rows.length - 2].slice(1, -1).trim()).toBe("");
       }
@@ -264,10 +266,10 @@ test("hides controls until the keyboard shortcut and restores focus when closed"
   expect(screen.queryByRole("button", { name: "Pause animations" })).not.toBeInTheDocument();
 });
 
-test("offers all seventeen styles and rotates them every nine seconds", () => {
+test("offers all twenty-three styles and rotates them every nine seconds", () => {
   render(<AsciiBanner />);
 
-  const styles = ["Chromatic frame", "Dissolve mosaic", "Clock sweep", "Prismatic wave", "Rising flames", "Gem Glow", "Matrix", "Snow Fall", "Autumn Leaves", "The Cosmos", "Space Invaders", "Pacman", "Thunder Storm", "Pendulum", "Mayan Ruins", "Candles in the dark", "Earth globe"];
+  const styles = ["Chromatic frame", "Dissolve mosaic", "Clock sweep", "Prismatic wave", "Rising flames", "Gem Glow", "Matrix", "Snow Fall", "Autumn Leaves", "The Cosmos", "Space Invaders", "Pacman", "Thunder Storm", "Pendulum", "Mayan Ruins", "Candles in the dark", "Earth globe", "Utah Arches", "Golden Gate", "Empire State", "Oahu Sunset", "Salvadorean Vista", "Leonida Vice"];
   expect(STYLE_NAMES).toEqual(styles);
   toggleControls();
   styles.forEach((style) => expect(screen.getByRole("button", { name: style })).toBeInTheDocument());
@@ -281,8 +283,8 @@ test("offers all seventeen styles and rotates them every nine seconds", () => {
   expect(screen.getByRole("button", { name: "Dissolve mosaic" })).toHaveAttribute("aria-pressed", "true");
 
   fireEvent.click(screen.getByRole("button", { name: "Play animations" }));
-  fireEvent.click(screen.getByRole("button", { name: "Earth globe" }));
-  expect(screen.getByRole("button", { name: "Earth globe" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Leonida Vice" }));
+  expect(screen.getByRole("button", { name: "Leonida Vice" })).toHaveAttribute("aria-pressed", "true");
   act(() => jest.advanceTimersByTime(9000));
   expect(screen.getByRole("button", { name: "Chromatic frame" })).toHaveAttribute("aria-pressed", "true");
 });
@@ -330,7 +332,8 @@ test("all styles move character shapes and keep the exact name visible", () => {
       frames.forEach((frame) => {
         frame.forEach((row) => expect(row).toHaveLength(columns));
         expect(frameText(frame)).toContain("Héctor Magaña");
-        const artwork = PROFILE_LINKS.reduce((text, link) => text.replace(link.label, ""), frameText(frame).replace("Héctor Magaña", ""));
+        const artwork = PROFILE_LINKS.reduce((text, link) => text.replace(link.label, ""),
+          frameText(frame).replace("Héctor Magaña", "").replace(PROFILE_TITLE, ""));
         expect(artwork).not.toMatch(/[A-Za-z]/);
       });
       expect(frameText(frames[0])).not.toBe(frameText(frames[3]));
@@ -440,7 +443,7 @@ test("arcade and scenic themes draw recognizable moving silhouettes", () => {
   expect(frames.some((row) => /[▦▟]/.test(row[4]))).toBe(true);
   expect(frames.some((row) => /[▐▌♠]/.test(row[5]))).toBe(true);
   expect(frames.some((row) => /◌/.test(row[6]))).toBe(true);
-  for (let style = 10; style < STYLE_NAMES.length; style += 1) {
+  for (let style = 10; style < 17; style += 1) {
     expect(frames[0][style - 10]).not.toBe(frames[1][style - 10]);
   }
 });
@@ -573,6 +576,27 @@ test("new scenes retain their signature artwork in the narrow layout", () => {
     .forEach((shape, index) => expect(mobile[index]).toMatch(shape));
 });
 
+test("landmark themes keep their recognizable, moving subjects at every width", () => {
+  const first = STYLE_NAMES.indexOf("Utah Arches");
+  expect(STYLE_NAMES.slice(first)).toEqual(["Utah Arches", "Golden Gate", "Empire State", "Oahu Sunset", "Salvadorean Vista", "Leonida Vice"]);
+  // One cell that only that scene's subject paints: [glyph, color].
+  const subjects: [string, number][] = [
+    ["▓", 222], // sunlit sandstone on an arch
+    ["╲", 166], // the bridge's main cable
+    ["│", 110], // the tower's spire
+    ["▀", 28], // palm fronds on the beach
+    ["▲", 70], // El Picacho's summit
+    ["●", 51], // the car's wheels
+  ];
+  for (const columns of [30, 40, 72, 120]) {
+    subjects.forEach(([char, fg], index) => {
+      const frames = [20, 45, 90].map((tick) => renderAnsiFrame(first + index, "Héctor Magaña", tick, columns));
+      expect(frames.some((frame) => frame.flat().some((cell) => cell.char === char && cell.fg === fg))).toBe(true);
+      expect(frameText(frames[0])).not.toBe(frameText(frames[1]));
+    });
+  }
+});
+
 test("Thunder Storm lightning bolts are yellow during a flash", () => {
   for (const columns of [40, 72, 120]) {
     const yellowBolt = (tick: number) => renderAnsiFrame(12, "Héctor Magaña", tick, columns)
@@ -657,6 +681,29 @@ test("transitions reassemble the large mosaic letters within 0.6 seconds", () =>
   const letterCells = (frame: ReturnType<typeof renderAnsiFrame>) => frame.flat().filter((cell) => cell.char === "█").length;
   expect(letterCells(early)).toBeLessThan(letterCells(settled));
   expect(letterCells(final)).toBe(letterCells(settled));
+});
+
+test("every style breaks most of its lettering apart on the way in and on the way out", () => {
+  // Candles in the dark instead lights its lettering up from black, which has its own test.
+  const styles = STYLE_NAMES.map((_, style) => style).filter((style) => STYLE_NAMES[style] !== "Candles in the dark");
+  for (const columns of [40, 72, 120]) {
+    for (const style of styles) {
+      const settled = renderAnsiFrame(style, "Héctor Magaña", 12, columns);
+      const intact = (tick: number) => {
+        const frame = renderAnsiFrame(style, "Héctor Magaña", tick, columns);
+        let solid = 0;
+        let kept = 0;
+        settled.forEach((row, y) => row.forEach((cell, x) => {
+          if (cell.char !== "█") return;
+          solid += 1;
+          if (frame[y][x].char === "█" || frame[y][x].char === "▓") kept += 1;
+        }));
+        return kept / solid;
+      };
+      expect(intact(1)).toBeLessThan(0.5);
+      expect(intact(STYLE_TICKS - 2)).toBeLessThan(0.5);
+    }
+  }
 });
 
 test("dissolve mosaic background drifts without flashing a new pattern", () => {
@@ -751,4 +798,66 @@ test("reduced motion keeps names static and disables automatic rotation", () => 
   expect(screen.getByRole("button", { name: "Chromatic frame" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: "The Cosmos" }));
   expect(screen.getByTestId("ansi-frame")).toHaveTextContent("Héctor Magaña");
+});
+
+test("a paused style resumes where it stopped and still plays its full nine seconds", () => {
+  expect(STYLE_TICKS * TICK_MS).toBe(9000);
+  render(<AsciiBanner />);
+  toggleControls();
+  const pressed = (style: string) => screen.getByRole("button", { name: style }).getAttribute("aria-pressed");
+
+  act(() => jest.advanceTimersByTime(4000));
+  fireEvent.click(screen.getByRole("button", { name: "Pause animations" }));
+  act(() => jest.advanceTimersByTime(20000));
+  fireEvent.click(screen.getByRole("button", { name: "Play animations" }));
+
+  act(() => jest.advanceTimersByTime(4950));
+  expect(pressed("Chromatic frame")).toBe("true");
+  act(() => jest.advanceTimersByTime(50));
+  expect(pressed("Dissolve mosaic")).toBe("true");
+});
+
+test("only the rows that changed are repainted between ticks", () => {
+  render(<AsciiBanner />);
+  const frame = screen.getByTestId("ansi-frame");
+  const link = screen.getByRole("link", { name: "GitHub" });
+  const nameRun = Array.from(frame.querySelectorAll("span")).find((span) => span.textContent === "Héctor Magaña")!;
+  const before = frame.textContent;
+  const repainted: Node[] = [];
+  const observer = new MutationObserver((records) => records.forEach((record) => repainted.push(record.target)));
+  observer.observe(frame, { subtree: true, childList: true, characterData: true, attributes: true });
+
+  act(() => jest.advanceTimersByTime(TICK_MS * 3));
+  const records = observer.takeRecords();
+  observer.disconnect();
+  records.forEach((record) => repainted.push(record.target));
+
+  expect(frame.textContent).not.toBe(before);
+  expect(repainted.length).toBeGreaterThan(0);
+  expect(repainted.some((node) => link.contains(node) || nameRun.contains(node))).toBe(false);
+});
+
+test("repeated renders of one layout are identical and independent", () => {
+  const first = renderAnsiFrame(4, "Ada Lovelace", 25, 72);
+  const other = renderAnsiFrame(4, "Ada Lovelace", 26, 72);
+  const again = renderAnsiFrame(4, "Ada Lovelace", 25, 72);
+  expect(again).toEqual(first);
+  expect(again).not.toBe(first);
+  expect(frameText(other)).not.toBe(frameText(first));
+  expect(renderAnsiFrame(4, "Grace Hopper", 25, 72)).not.toEqual(first);
+});
+
+test("the banner's own border matches the standalone border renderer", () => {
+  for (let style = 0; style < STYLE_NAMES.length; style += 1) {
+    const frame = renderAnsiFrame(style, "Héctor Magaña", 37, 72);
+    const height = frame.length;
+    for (const [x, y] of [[0, 0], [5, 0], [71, 0], [71, 9], [30, height - 1], [0, height - 1], [0, 12]]) {
+      expect(frame[y][x]).toEqual(renderAnsiBorderCell(style, x, y, 72, height, 37));
+    }
+  }
+});
+
+test("maps xterm color indexes to hex colors", () => {
+  expect([0, 9, 15, 16, 196, 231, 232, 255].map(ansiColor))
+    .toEqual(["#000000", "#ff0000", "#ffffff", "#000000", "#ff0000", "#ffffff", "#080808", "#eeeeee"]);
 });

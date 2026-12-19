@@ -25,6 +25,12 @@
 .ascii-banner--14 { --bbs-ink: #ffd787; }
 .ascii-banner--15 { --bbs-ink: #ffaf5f; }
 .ascii-banner--16 { --bbs-ink: #5fd7ff; }
+.ascii-banner--17 { --bbs-ink: #ff875f; }
+.ascii-banner--18 { --bbs-ink: #ff5f00; }
+.ascii-banner--19 { --bbs-ink: #ffd700; }
+.ascii-banner--20 { --bbs-ink: #ff87af; }
+.ascii-banner--21 { --bbs-ink: #5f87ff; }
+.ascii-banner--22 { --bbs-ink: #ff5fd7; }
 
 .ascii-banner__frame {
   display: block;

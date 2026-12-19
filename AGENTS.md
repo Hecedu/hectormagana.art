@@ -7,6 +7,7 @@ This repository contains Héctor Magaña's portfolio client. Read [ARCHITECTURE.
 - Run `git status --short` before editing. Preserve existing modified, deleted, and untracked files unless the task explicitly concerns them; do not reset or overwrite another contributor's work.
 - Work in `Portfolio-Client/` for the React app. The repository root is not the client package directory.
 - Trace a change from its route in `src/App.tsx` through the relevant `src/Views/`, `src/Components/`, state, styles, and assets before editing.
+- Before adding or changing a banner animation style (`src/Components/Portfolio/ansiScenes.ts` and the ANSI engine beside it), read [ANIMATIONS.md](ANIMATIONS.md) and meet its quality bar, engine rules, and verification steps. A scene that does not meet it is not finished.
 - Keep changes focused. Follow the existing React, TypeScript, and CSS patterns, and add or update a focused test when behavior changes.
 
 ## Local commands
