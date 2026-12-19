@@ -190,7 +190,7 @@ body {
   height: 100%;
 }
 
-.bllage-card .checkerboard-bg {
+.bllage-card .vortex-bg {
   padding: 0.75rem !important;
 }
 
@@ -198,9 +198,10 @@ body {
   width: clamp(7rem, 13vw, 10rem) !important;
 }
 
-.checkerboard-bg {
-  background-image: linear-gradient(45deg, #ffffff 25%, #000000 25%, #000000 50%, #ffffff 50%, #ffffff 75%, #000000 75%, #000000);
-  background-size: 2.5rem 2.5rem;
+.vortex-bg {
+  /* Black-and-white spiral centered behind the logo; the SVG uses
+     preserveAspectRatio="slice", so "cover" fills any column shape. */
+  background: #ffffff url("./Assets/bllage-vortex.svg") center / cover no-repeat;
   min-height: 160px;
 }
 

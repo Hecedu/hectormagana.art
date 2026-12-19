@@ -5,10 +5,10 @@ export default function BllageCard() {
   return (
     <div className={`${containerStyle} bllage-card`}>
       <div className="row g-0 h-100">
-        <div className="col-12 col-xl-6 checkerboard-bg d-flex justify-content-center align-items-center p-4">
+        <div className="col-12 col-xl-6 vortex-bg d-flex justify-content-center align-items-center p-4">
           <img
             className="img-fluid bllagelogo user-select-none"
-            src={require("../../../../Assets/Bllage.png")}
+            src={`${process.env.PUBLIC_URL}/Images/Bllage.svg`}
             style={{ width: "20vh" }}
             alt="B-Llage logo"
           />
