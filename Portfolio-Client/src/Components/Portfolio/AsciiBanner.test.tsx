@@ -624,6 +624,54 @@ test("landmark themes keep their recognizable, moving subjects at every width", 
   }
 });
 
+test("Utah Arches draws Delicate Arch with its flat cap, pinched left leg, and massive right leg", () => {
+  const quarters: Record<string, number> = { "▘": 1, "▝": 1, "▖": 1, "▗": 1, "▌": 2, "▐": 2, "▞": 2, "▚": 2, "▄": 2, "▛": 3, "▜": 3, "▙": 3, "▟": 3, "▓": 4, "█": 4 };
+  for (const [columns, rise] of [[40, 8], [72, 8], [120, 10]]) {
+    const frame = renderAnsiFrame(STYLE_NAMES.indexOf("Utah Arches"), "Héctor Magaña", 60, columns);
+    const ground = frame.findIndex((row) => row.map(({ char }) => char).join("").includes("Héctor Magaña")) - 2;
+    // The filled quarters of each separate piece of rock in a row, `down` being 0 at the top of the arch and 1 at its foot.
+    const pieces = (down: number) => {
+      const found: number[] = [];
+      let inRock = false;
+      frame[ground - rise + Math.floor(down * rise)].slice(2, columns === 40 ? 38 : 30).forEach(({ char, bg }) => {
+        const filled = char === "▀" && bg ? 4 : char === "▀" ? 2 : quarters[char] ?? 0;
+        if (filled && !inRock) found.push(0);
+        if (filled) found[found.length - 1] += filled;
+        inRock = filled > 0;
+      });
+      return found;
+    };
+    expect(pieces(0)[0]).toBeGreaterThanOrEqual(6 * 4);
+    const [waist, rightOfWaist] = pieces(0.57);
+    const [bulge, rightOfBulge] = pieces(0.76);
+    expect(waist).toBeLessThan(bulge);
+    expect(rightOfWaist).toBeGreaterThan(waist * 2);
+    expect(rightOfBulge).toBeGreaterThan(rightOfWaist);
+  }
+});
+
+test("Leonida Vice has a round, symmetrical sun whose slits slide toward the road", () => {
+  for (const columns of [40, 72, 120]) {
+    const sunRows = (tick: number) => {
+      const frame = renderAnsiFrame(STYLE_NAMES.indexOf("Leonida Vice"), "Héctor Magaña", tick, columns);
+      const horizon = frame.findIndex((row) => row.map(({ char }) => char).join("").includes("Héctor Magaña")) - 5;
+      return frame.slice(horizon - 5, horizon + 1).map((row) => row.slice(columns / 2 - 8, columns / 2 + 8));
+    };
+    const disc = (row: { char: string }[]) => row.filter(({ char }) => /[▀▄]/.test(char)).length;
+    const rows = sunRows(60);
+    rows.forEach((row) => expect([...row].reverse()).toEqual(row));
+    // It starts as a broad curve, not a spike, and widens on the way down.
+    expect(disc(rows[0])).toBeGreaterThanOrEqual(5);
+    expect(disc(rows[1])).toBeGreaterThan(disc(rows[0]));
+    // Yellow at the top cools to magenta at the horizon.
+    expect(rows[0].some(({ fg }) => fg === 229)).toBe(true);
+    expect([60, 66, 72, 78].some((tick) => sunRows(tick)[5].some(({ fg }) => fg === 163))).toBe(true);
+    // The crown stays whole while the slits below it move.
+    expect(sunRows(66).slice(0, 2).map(disc)).toEqual(rows.slice(0, 2).map(disc));
+    expect(sunRows(66).slice(2)).not.toEqual(rows.slice(2));
+  }
+});
+
 test("Thunder Storm lightning bolts are yellow during a flash", () => {
   for (const columns of [40, 72, 120]) {
     const yellowBolt = (tick: number) => renderAnsiFrame(12, "Héctor Magaña", tick, columns)

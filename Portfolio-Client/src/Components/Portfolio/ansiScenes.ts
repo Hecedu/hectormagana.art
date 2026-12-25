@@ -1075,6 +1075,79 @@ const SANDSTONE = [130, 166, 172, 208, 215];
 /** Column of the sun as it crosses the desert sky. */
 const desertSunX = (tick: number, width: number) => 4 + mod(tick * width / 220 + width * 0.2, width - 8);
 
+/** Block glyphs by which quarters are filled: 1 top left, 2 top right, 4 bottom left, 8 bottom right. */
+const QUARTERS = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█";
+/** Bands of Entrada sandstone, one per half row up from the ground. */
+const ENTRADA = [130, 166, 166, 172, 166, 166, 166, 172, 166];
+
+/** Straight-line interpolation through `table`, whose rows start with their position and are sorted by it. */
+function along(table: readonly (readonly number[])[], at: number, column: number) {
+  let next = 1;
+  while (next < table.length - 1 && table[next][0] < at) next += 1;
+  const from = table[next - 1];
+  const to = table[next];
+  return from[column] + (to[column] - from[column]) * clamp((at - from[0]) / (to[0] - from[0]), 0, 1);
+}
+
+/**
+ * Delicate Arch as seen from the rim of its bowl. Each row is a height from the top (0) to the ground (1), then the
+ * outer left, inner left, inner right, and outer right edges in units of the arch's height. The inner edges meet
+ * above the opening. Its landmarks are the flat cap with a ledge on its right, the slender left leg pinched to a
+ * waist above a bulge, and the massive right leg that flares toward the ground. The ledge and the waist are drawn a
+ * little deeper than life so they survive at this size.
+ */
+const DELICATE_ARCH = [
+  [0, 0.37, 0.6, 0.6, 0.84],
+  [0.03, 0.32, 0.6, 0.6, 0.88],
+  [0.13, 0.31, 0.6, 0.6, 0.88],
+  [0.15, 0.29, 0.6, 0.6, 0.8],
+  [0.2, 0.25, 0.6, 0.6, 0.84],
+  [0.27, 0.21, 0.55, 0.55, 0.92],
+  [0.31, 0.19, 0.46, 0.6, 0.94],
+  [0.36, 0.17, 0.43, 0.67, 1.01],
+  [0.45, 0.17, 0.4, 0.75, 1.08],
+  [0.51, 0.18, 0.34, 0.77, 1.12],
+  [0.55, 0.21, 0.31, 0.77, 1.15],
+  [0.59, 0.21, 0.31, 0.78, 1.17],
+  [0.62, 0.14, 0.36, 0.78, 1.18],
+  [0.71, 0.13, 0.41, 0.77, 1.24],
+  [0.81, 0.14, 0.42, 0.76, 1.27],
+  [0.9, 0.15, 0.42, 0.74, 1.28],
+  [0.94, 0.04, 0.4, 0.74, 1.3],
+  [1, 0, 0.4, 0.74, 1.32],
+] as const;
+const DELICATE_ARCH_WIDTH = 1.32;
+
+/**
+ * Landscape Arch, the park's longest: a thin ribbon between two abutments. Each row is a position from its left end
+ * (0) to its right end (1), then the height of the ribbon's upper and lower surfaces above the ground.
+ */
+const LANDSCAPE_ARCH = [
+  [0, 0.1, 0], [0.08, 0.45, 0], [0.11, 0.55, 0], [0.15, 0.66, 0.35], [0.24, 0.87, 0.67], [0.36, 1, 0.8],
+  [0.5, 1, 0.8], [0.63, 0.94, 0.72], [0.71, 0.87, 0.48], [0.76, 0.8, 0.15], [0.78, 0.78, 0], [0.9, 0.58, 0], [1, 0.25, 0],
+] as const;
+
+/** Fills a rock outline at four pixels per cell, lit from above and on the edges that face the sun, with the far edges and undersides in shadow. */
+function sandstone(s: Stage, left: number, right: number, top: number, ground: number, sunX: number, inside: (x: number, y: number) => boolean) {
+  for (let y = top; y < ground; y += 1) {
+    for (let x = left; x <= right; x += 1) {
+      const quarters = (inside(x + 0.25, y + 0.25) ? 1 : 0) + (inside(x + 0.75, y + 0.25) ? 2 : 0)
+        + (inside(x + 0.25, y + 0.75) ? 4 : 0) + (inside(x + 0.75, y + 0.75) ? 8 : 0);
+      if (!quarters) continue;
+      const toSun = sunX < x ? -1 : 1;
+      const facing = !inside(x + 0.5 + toSun, y + 0.5);
+      const crest = !inside(x + 0.5, y - 0.25);
+      const shaded = !inside(x + 0.5 - toSun, y + 0.5) || (y < ground - 1 && !inside(x + 0.5, y + 1.25));
+      const band = (ground - 1 - y) * 2;
+      const lower = shaded ? 94 : cycle(ENTRADA, band);
+      const edge = facing ? 222 : crest ? 215 : lower;
+      if (quarters < 15) scenery(s, x, y, QUARTERS[quarters], edge);
+      else if (facing) scenery(s, x, y, "▓", 222, 215);
+      else scenery(s, x, y, "▀", crest ? 215 : shaded ? 94 : cycle(ENTRADA, band + 1), lower);
+    }
+  }
+}
+
 const utahArches: Scene = {
   name: "Utah Arches",
   palette: [52, 88, 130, 166, 172, 208, 215, 222, 226],
@@ -1087,7 +1160,7 @@ const utahArches: Scene = {
     else if (!corner && grain) cell.char = "░";
   },
   backdrop(s) {
-    const { width, footerTop } = s.layout;
+    const { width, artWidth, footerTop } = s.layout;
     const { tick } = s;
     const ground = footerTop - 2;
     const sunX = Math.round(desertSunX(tick, width));
@@ -1104,9 +1177,19 @@ const utahArches: Scene = {
     }
     for (let x = 2; x < width - 2; x += 1) scenery(s, x, ground, x % 4 === 0 ? "▒" : "▄", x % 4 === 0 ? 130 : 166);
     const narrow = width < 56;
-    const arches = narrow
-      ? [{ cx: Math.round(width / 2), rx: 10, rise: 6 }]
-      : [{ cx: Math.round(width * 0.27), rx: 14, rise: 8 }, { cx: Math.round(width * 0.76), rx: 9, rise: 5 }];
+    // Delicate Arch stands taller where there is open sky beside the name.
+    const rise = (width - artWidth) / 2 >= 20 ? 10 : 8;
+    // A cell is 0.6em wide and 1.05em tall.
+    const scale = rise * 1.05 / 0.6;
+    const archWidth = Math.ceil(DELICATE_ARCH_WIDTH * scale);
+    const archX = narrow ? Math.round((width - archWidth) / 2) : 3;
+    sandstone(s, archX, archX + archWidth, ground - rise, ground, sunX, (x, y) => {
+      const height = (y - ground + rise) / rise;
+      if (height < 0) return false;
+      const reach = (x - archX) / scale;
+      return reach >= along(DELICATE_ARCH, height, 1) && reach <= along(DELICATE_ARCH, height, 4)
+        && (reach <= along(DELICATE_ARCH, height, 2) || reach >= along(DELICATE_ARCH, height, 3));
+    });
     if (!narrow) {
       // A flat-topped butte stands between the arches.
       const butte = Math.round(width * 0.53);
@@ -1116,19 +1199,16 @@ const utahArches: Scene = {
         }
       }
     }
-    arches.forEach(({ cx, rx, rise }, arch) => {
-      for (let y = ground - rise; y < ground; y += 1) {
-        for (let x = cx - rx; x <= cx + rx; x += 1) {
-          const nx = (x - cx) / rx;
-          const ny = (ground - y) / rise;
-          const outer = nx * nx + ny * ny;
-          if (outer > 1 || (nx / 0.62) ** 2 + (ny / 0.7) ** 2 <= 1) continue;
-          const facingSun = Math.sign(x - cx) === Math.sign(sunX - cx) && outer > 0.72;
-          const weathered = hash(x, y, 17) % 7 === 0;
-          scenery(s, x, y, weathered ? "▒" : "▓", facingSun ? 222 : cycle(SANDSTONE, ground - y + arch));
-        }
-      }
-    });
+    if (!narrow) {
+      const start = Math.round(width * 0.64);
+      const span = width - 4 - start;
+      const height = width < 90 ? 4 : 5;
+      sandstone(s, start, start + span, ground - height, ground, sunX, (x, y) => {
+        const position = (x - start) / span;
+        const above = (ground - y) / height;
+        return position >= 0 && position <= 1 && above <= along(LANDSCAPE_ARCH, position, 1) && above >= along(LANDSCAPE_ARCH, position, 2);
+      });
+    }
   },
   letter(s, x, y) {
     const { artTop, artHeight, width } = s.layout;
@@ -1516,8 +1596,52 @@ const salvadoreanVista: Scene = {
 const NEON_PINK = 199;
 const NEON_TEAL = 51;
 const VICE_LETTERS = [129, 165, 201, 199, 204, 209, 215];
-const VICE_SUN = [227, 221, 215, 209, 205, 199];
+/** The sun's color from top to bottom, one per half row. */
+const VICE_SUN = [229, 228, 227, 221, 215, 209, 204, 198, 199, 199, 163, 163];
 const VICE_CAR = ["  ▄▄▄▄  ", "▄██████▄", " ●    ● "];
+
+/** Half the width in cells of a sun `radius` half rows tall; half a cell is nearly square, so this keeps it round. */
+const viceSunReach = (radius: number) => radius * 0.875;
+
+/**
+ * A round neon sun resting on the horizon. Each cell holds two pixels, the upper and lower half of a "▀",
+ * which doubles its vertical resolution. Dark slits open partway down and widen as they slide to the road.
+ */
+function viceSun(s: Stage, horizon: number, radius: number) {
+  const { centerX } = s.layout;
+  const { tick } = s;
+  const pixels = VICE_SUN.length;
+  const top = horizon + 1 - pixels / 2;
+  const reach = viceSunReach(radius);
+  const slide = Math.floor(tick / 6);
+  const glow = 1.27 + Math.sin(tick * 0.1) * 0.06;
+  const distance = (x: number, pixel: number) => Math.hypot((x - centerX) / reach, (pixel + 0.5 - radius) / radius);
+  // The color of one pixel of the disc, or 0 where a slit or the sky shows.
+  const color = (x: number, pixel: number) => {
+    if (distance(x, pixel) > 1) return 0;
+    const slit = pixel >= 4 && mod(pixel - slide, 4) < (pixel < 8 ? 1 : 2);
+    return slit ? 0 : VICE_SUN[pixel];
+  };
+  for (let y = top; y <= horizon; y += 1) {
+    const pixel = (y - top) * 2;
+    for (let x = Math.ceil(centerX - reach * 1.4); x <= centerX + reach * 1.4; x += 1) {
+      const upper = color(x, pixel);
+      const lower = color(x, pixel + 1);
+      if (upper && lower) scenery(s, x, y, "▀", upper, lower);
+      else if (upper || lower) scenery(s, x, y, upper ? "▀" : "▄", upper || lower);
+      else if (distance(x, pixel) > 1 && distance(x, pixel + 1) > 1) {
+        const away = distance(x, pixel + 0.5);
+        if (away < glow) scenery(s, x, y, "░", away < 1.13 ? 90 : 53);
+      }
+    }
+  }
+  // Its light breaks up on the wet road.
+  for (let x = Math.ceil(centerX - reach); x <= centerX + reach; x += 1) {
+    const edge = Math.abs(x - centerX) / reach;
+    scenery(s, x, horizon + 1, "─", edge < 0.6 ? 209 : 199);
+    if (hash(x, Math.floor(tick / 4), 22) % 4 > edge * 3) scenery(s, x, horizon + 2, "─", edge < 0.5 ? 199 : 127);
+  }
+}
 
 const leonidaVice: Scene = {
   name: "Leonida Vice",
@@ -1539,20 +1663,10 @@ const leonidaVice: Scene = {
       const star = hash(x, 0, 22);
       scenery(s, x + star % 4, 2 + star % 3, mod(tick + star, 24) < 4 ? "✦" : "·", 213);
     }
-    // A striped sun sits on the horizon; its gaps slide down toward the road.
-    const sunX = Math.round(centerX);
-    const rx = narrow ? 7 : 10;
-    const ry = narrow ? 4 : 5;
-    for (let y = horizon - ry; y <= horizon; y += 1) {
-      const row = y - (horizon - ry);
-      if (row > 1 && mod(row * 4 - Math.floor(tick / 4), 8) < row - 1) continue;
-      for (let x = sunX - rx; x <= sunX + rx; x += 1) {
-        if (((x - sunX) / rx) ** 2 + ((y - horizon) / ry) ** 2 <= 1) scenery(s, x, y, "█", VICE_SUN[Math.min(row, VICE_SUN.length - 1)]);
-      }
-    }
+    const sunRadius = narrow ? 7.5 : 8.75;
     // Low hotels flank the sun, trimmed in neon that sometimes cuts out.
     for (let x = 2; x < width - 2; x += 1) {
-      if (Math.abs(x - sunX) <= rx + 1 || x % 6 === 5) continue;
+      if (Math.abs(x - centerX) <= viceSunReach(sunRadius) + 2 || x % 6 === 5) continue;
       const block = Math.floor(x / 6);
       const floors = 1 + hash(block, 1, 22) % 3;
       const dead = hash(block, Math.floor(tick / 5), 22) % 7 === 0;
@@ -1565,6 +1679,7 @@ const leonidaVice: Scene = {
       scenery(s, x, horizon + 1, "─", 44);
       if (mod(x - tick, 6) < 3) scenery(s, x, ground, "═", NEON_PINK);
     }
+    viceSun(s, horizon, sunRadius);
     palm(s, narrow ? 4 : 7, ground, narrow ? 5 : 6, 2, 127, 163);
     palm(s, width - (narrow ? 5 : 8), ground, narrow ? 4 : 5, -2, 127, 163);
     // A car cruises the strip, trailing its tail lights.
