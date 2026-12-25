@@ -1,6 +1,7 @@
 import React from "react";
 import { fireEvent } from "@testing-library/dom";
 import { act, render, screen } from "@testing-library/react";
+import AnsiFrameRows from "./AnsiFrameRows";
 import AsciiBanner from "./AsciiBanner";
 import { ansiColor, frameText, PROFILE_LINKS, PROFILE_TITLE, renderAnsiBorderCell, renderAnsiFrame, serializeAnsiFrame, STYLE_NAMES, STYLE_TICKS, TICK_MS } from "./asciiFrames";
 
@@ -161,6 +162,32 @@ test("reserves the same rendered frame height after switching styles", () => {
   toggleControls();
   fireEvent.click(screen.getByRole("button", { name: "Pacman" }));
   expect(frame.style.minHeight).toBe(reservedHeight);
+});
+
+test("refits the frame once the bundled font replaces a wider fallback", () => {
+  const fonts = new EventTarget();
+  Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+  try {
+    const { container, unmount } = render(<AsciiBanner />);
+    const frame = screen.getByTestId("ansi-frame") as HTMLPreElement;
+    const inner = container.querySelector(".ascii-banner__inner") as HTMLDivElement;
+    inner.style.padding = "0px";
+    let contentWidth = 600;
+    Object.defineProperty(inner, "clientWidth", { configurable: true, value: 302 });
+    Object.defineProperty(frame, "scrollWidth", { configurable: true, get: () => contentWidth });
+    fireEvent.resize(window);
+    expect(frame.style.fontSize).not.toBe("");
+
+    contentWidth = 300;
+    fonts.dispatchEvent(new Event("loadingdone"));
+    expect(frame.style.fontSize).toBe("");
+
+    const removeListener = jest.spyOn(fonts, "removeEventListener");
+    unmount();
+    expect(removeListener).toHaveBeenCalledWith("loadingdone", expect.any(Function));
+  } finally {
+    Reflect.deleteProperty(document, "fonts");
+  }
 });
 
 test("scales reserved frame height with the fitted font on narrow screens", () => {
@@ -835,6 +862,40 @@ test("only the rows that changed are repainted between ticks", () => {
   expect(frame.textContent).not.toBe(before);
   expect(repainted.length).toBeGreaterThan(0);
   expect(repainted.some((node) => link.contains(node) || nameRun.contains(node))).toBe(false);
+});
+
+test("symbols missing from Windows Courier New cannot push the rest of their row out of line", () => {
+  // Each of these measured wider or narrower than one cell in its Windows fallback font.
+  const offGrid = /[┊╱╲╵▟▦◆◇◉◯✦✳]/;
+  const seen = new Set<string>();
+  STYLE_NAMES.forEach((_, style) => {
+    for (const tick of [6, 60, 120]) {
+      const frame = renderAnsiFrame(style, "Héctor Magaña", tick, 72);
+      const { container, unmount } = render(<pre><AnsiFrameRows frame={frame} /></pre>);
+      expect(container.textContent).toBe(frameText(frame));
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent!;
+        if (!offGrid.test(text)) continue;
+        expect(text).toHaveLength(1);
+        expect(walker.currentNode.parentElement).toHaveClass("ascii-banner__cell");
+        seen.add(text);
+      }
+      unmount();
+    }
+  });
+  expect(seen.size).toBe(12);
+});
+
+test("letters below the baseline are not covered by a neighbouring row's background", () => {
+  const { container } = render(<pre><AnsiFrameRows frame={renderAnsiFrame(0, "Peggy", 60, 72)} /></pre>);
+  const runs = Array.from(container.querySelectorAll<HTMLElement>("pre > *"));
+  for (const text of ["Peggy", PROFILE_TITLE, ...PROFILE_LINKS.map(({ label }) => label)]) {
+    const run = runs.find(({ textContent }) => textContent === text)!;
+    expect(run).toHaveClass("ascii-banner__text");
+    expect(run.style.backgroundColor).toBe("");
+  }
+  expect(runs.filter(({ className }) => className === "ascii-banner__text")).toHaveLength(5);
 });
 
 test("repeated renders of one layout are identical and independent", () => {

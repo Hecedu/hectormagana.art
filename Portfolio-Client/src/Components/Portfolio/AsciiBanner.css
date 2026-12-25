@@ -5,7 +5,7 @@
   padding-block: clamp(1rem, 2.5vw, 2rem);
   color: var(--bbs-ink);
   background: #000;
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--ansi-font);
   cursor: default;
 }
 
@@ -40,11 +40,23 @@
   overflow: hidden;
   color: inherit;
   background: #000;
-  font: 400 1rem/1.05 "Courier New", Courier, monospace;
+  font: 400 1rem/1.05 var(--ansi-font);
   white-space: pre;
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* One grid cell for a symbol from a fallback font: it stays centered and cannot move its neighbours.
+   Positioned so that a symbol wider than its cell is not cut off by the next cell's background. */
+.ascii-banner__cell {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  width: 1ch;
+}
+
+/* Rows are packed tightly enough that the next row's background would cut off letters like "g". */
+.ascii-banner__text { position: relative; }
 
 .ascii-banner__frame a {
   cursor: pointer;
@@ -149,7 +161,7 @@
   color: #78ef9a;
   background: #000;
   border: 1px solid currentColor;
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--ansi-font);
 }
 
 .ascii-banner__dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }

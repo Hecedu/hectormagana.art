@@ -1,3 +1,26 @@
+/* DejaVu Sans Mono, trimmed to accented Latin text and the symbols the ANSI artwork draws with, so every
+   device renders the same one-cell-wide glyphs. size-adjust matches Courier New's 0.6em cell, which keeps
+   the grid the same width while the font loads. See "Glyph width" in ANIMATIONS.md to change the subset. */
+@font-face {
+  font-family: "ANSI Mono";
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 99.68%;
+  src: url("./Fonts/DejaVuSansMono-subset.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "ANSI Mono";
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 99.68%;
+  src: url("./Fonts/DejaVuSansMono-Bold-subset.woff2") format("woff2");
+}
+
+:root {
+  --ansi-font: "ANSI Mono", "Courier New", Courier, monospace;
+}
+
 body {
   background-color: #000;
 }
@@ -22,7 +45,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font: 400 1rem/1.05 "Courier New", Courier, monospace;
+  font: 400 1rem/1.05 var(--ansi-font);
   white-space: pre;
   user-select: none;
 }
@@ -93,7 +116,7 @@ body {
           transform: rotate(-2deg);
 }
 
-/* Match the rendered ANSI frame: 120, 72, and 40 Courier columns by viewport. */
+/* Match the rendered ANSI frame: 120, 72, and 40 character columns by viewport. */
 .cards-layout.container {
   max-width: min(100%, 73.5rem);
   padding-bottom: 2rem;

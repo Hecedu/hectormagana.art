@@ -3,6 +3,32 @@ import { AnsiCell, ansiColor, AnsiFrame, sameCell } from "./asciiFrames";
 
 type Run = { text: string; fg: number; bg: number; href?: string; emphasis?: boolean };
 
+/**
+ * Symbols that Courier New may lack: everything in the symbol blocks except the line, block, and
+ * shape glyphs every version of it ships. The bundled font has them all, but until it loads (or if
+ * it cannot) browsers borrow them from another font, where they are wider or narrower than a cell. The capture group makes `split` keep them.
+ */
+const FALLBACK_SYMBOL = /((?![←-↕↨─│┌┐└┘├┤┬┴┼═-╬▀▄█▌▐░▒▓■□▪▫▬▲►▼◄◊○●◘◙◦☺☻☼♀♂♠♣♥♦♪♫])[←-⯿])/;
+
+/** A run's text, with each symbol that may come from another font held to exactly one cell. */
+function gridText(text: string) {
+  if (!FALLBACK_SYMBOL.test(text)) return text;
+  return text.split(FALLBACK_SYMBOL).map((part, index) => (
+    index % 2 ? <span key={index} className="ascii-banner__cell">{part}</span> : part
+  ));
+}
+
+/** Letters only appear in the footer: the name, the title, and the links. The artwork never uses them. */
+const FOOTER_TEXT = /[a-z]/i;
+
+/** Colors for a run. Footer text is drawn over the rows around it, so its black background is left out. */
+function runProps({ text, fg, bg, href }: Run) {
+  const color = href ? "var(--bbs-ink)" : ansiColor(fg);
+  return FOOTER_TEXT.test(text)
+    ? { className: "ascii-banner__text", style: { color } }
+    : { className: undefined, style: { color, backgroundColor: ansiColor(bg) } };
+}
+
 /** Groups neighbouring cells that look alike, so a row needs a handful of elements instead of one per cell. */
 function colorRuns(row: AnsiCell[]) {
   const runs: Run[] = [];
@@ -34,11 +60,12 @@ type RowProps = { row: AnsiCell[]; lineBreak: boolean };
 const AnsiRow = React.memo(function AnsiRow({ row, lineBreak }: RowProps) {
   return (
     <>
-      {colorRuns(row).map((run, index) => (
-        run.href
-          ? <a key={index} href={run.href} style={{ color: "var(--bbs-ink)", backgroundColor: ansiColor(run.bg) }}>{run.text}</a>
-          : <span key={index} aria-hidden="true" style={{ color: ansiColor(run.fg), backgroundColor: ansiColor(run.bg), fontWeight: run.emphasis ? 700 : undefined }}>{run.text}</span>
-      ))}
+      {colorRuns(row).map((run, index) => {
+        const { className, style } = runProps(run);
+        return run.href
+          ? <a key={index} href={run.href} className={className} style={style}>{run.text}</a>
+          : <span key={index} aria-hidden="true" className={className} style={{ ...style, fontWeight: run.emphasis ? 700 : undefined }}>{gridText(run.text)}</span>;
+      })}
       {lineBreak ? <span aria-hidden="true">{"\n"}</span> : null}
     </>
   );

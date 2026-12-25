@@ -11,7 +11,7 @@ export function useBbsBorderReport() {
   return useContext(BorderReportContext);
 }
 
-/** Size of one border character relative to the border's font size (Courier New). */
+/** Size of one border character relative to the border's font size (`--ansi-font` in App.css). */
 const CELL_WIDTH_EM = 0.6;
 const CELL_HEIGHT_EM = 1.05;
 

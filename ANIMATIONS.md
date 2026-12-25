@@ -70,7 +70,7 @@ A good backdrop has something recognizable and moving in it (a ship, a pendulum,
 - **Leave the footer alone:** the exact name, the "Software Engineer" title, and the profile links are painted after the scene and must stay visible on every frame, including mid-transition.
 - **Corners keep their glyph:** only restyle non-corner border cells.
 - **Negative values:** use `mod`, not `%`, when a value can go below zero.
-- **Glyph width:** prefer glyphs already used by other scenes. New symbols can render wider than a cell in fallback fonts and shrink the whole banner.
+- **Glyph width:** prefer glyphs already used by other scenes. The banner and page border use a bundled subset of DejaVu Sans Mono 2.37 (`--ansi-font` in `App.css`). The regular file covers U+0020-007E, U+00A0-024F, U+2010-2027, U+20AC, U+2190-21FF, and U+2500-27BF; the bold file covers the same text without the symbol blocks. For a symbol outside those ranges, rebuild the subset from the original font with `pyftsubset DejaVuSansMono.ttf --unicodes=<ranges> --flavor=woff2 --no-hinting`. Anything the font lacks comes from a fallback font with a different width; `AnsiFrameRows` holds such symbols to a single cell so the row stays aligned, but a wide one still overlaps its neighbours.
 - **Cost:** `letter` runs for every lit pixel on every tick and `backdrop` often loops over the whole stage. Keep both free of allocation and precompute per-frame values once.
 - **Do not change engine timing** (`TICK_MS`, `STYLE_TICKS`, `TRANSITION_TICKS`) or the `Scene` contract to suit one scene. If a scene truly needs more from the engine, add an optional capability that leaves the others untouched, as `leaving` and `nameColor` do.
 

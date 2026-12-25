@@ -110,7 +110,7 @@ export default function AsciiBanner() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  // Refit from the stylesheet's font size whenever the grid or the available space changes.
+  // Refit from the stylesheet's font size whenever the grid, the available space, or the loaded font changes.
   useLayoutEffect(() => {
     const inner = innerRef.current;
     const frame = frameRef.current;
@@ -119,9 +119,11 @@ export default function AsciiBanner() {
     fit();
     window.addEventListener("resize", fit);
     window.visualViewport?.addEventListener("resize", fit);
+    document.fonts?.addEventListener("loadingdone", fit);
     return () => {
       window.removeEventListener("resize", fit);
       window.visualViewport?.removeEventListener("resize", fit);
+      document.fonts?.removeEventListener("loadingdone", fit);
     };
   }, [columns, name, styleIndex, rows]);
 
