@@ -21,6 +21,8 @@ export type BorderSpot = {
 export type Scene = {
   name: string;
   palette: readonly number[];
+  /** Color of the links, controls, and name prompt while the scene plays: a color its border shows, readable on black. */
+  ink: number;
   /** Use 3-wide block letters even for short names. */
   narrowLetters?: boolean;
   /** Restyles one border cell in place; `cell` arrives as a plain box-drawing glyph. Corners keep their glyph. */

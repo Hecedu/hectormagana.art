@@ -1,8 +1,9 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import AsciiBanner from "../Portfolio/AsciiBanner";
-import { ansiColor, renderAnsiBorderCell } from "../Portfolio/asciiFrames";
+import { ansiColor, renderAnsiBorderCell, styleInk } from "../Portfolio/asciiFrames";
+import InnerSpace from "../../Views/InnerSpace";
 import BbsPageFrame from "./BbsPageFrame";
 import PortfolioLayout from "./Portfolio/PortfolioLayout";
 import TerminalLayout from "./The_Terminal/TerminalLayout";
@@ -69,4 +70,24 @@ test("page border follows the banner's selected ANSI border theme", () => {
     bounds.mockRestore();
     random.mockRestore();
   }
+});
+
+test("pages opened from home keep the banner's theme color for their close button", () => {
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route element={<PortfolioLayout />}>
+          <Route path="/" element={<><AsciiBanner /><Link to="/innerspace">Open InnerSpace</Link></>} />
+          <Route path="/innerspace" element={<InnerSpace />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+
+  fireEvent.keyDown(window, { key: "B", code: "KeyB", shiftKey: true, metaKey: true });
+  fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
+  fireEvent.click(screen.getByRole("link", { name: "Open InnerSpace" }));
+
+  const close = screen.getByRole("link", { name: "Close and return home" });
+  expect(close.closest<HTMLElement>(".bbs-page-frame")!.style.getPropertyValue("--bbs-ink")).toBe(styleInk(6));
 });

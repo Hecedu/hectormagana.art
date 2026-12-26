@@ -77,7 +77,7 @@ A good backdrop has something recognizable and moving in it (a ship, a pendulum,
 ## Adding a scene
 
 1. Add the scene object to `ansiScenes.ts` and append it to `SCENES`. Appending keeps existing style indexes stable.
-2. Add the matching `.ascii-banner--N` ink color in `AsciiBanner.css`.
+2. Set its `ink`, the color of the links, the name prompt, and page controls. It must be a color the scene's own border shows, with at least 4.5:1 contrast on black; a test checks both.
 3. Update the tests in `AsciiBanner.test.tsx` that list every style or count them, and add a focused test for what makes the scene recognizable (its subject, its colors, and anything it must never do).
 4. Check `BbsPageFrame`, which draws the scene's border around the page at a much larger size.
 5. Update ARCHITECTURE.md only if the engine or the `Scene` contract changed.

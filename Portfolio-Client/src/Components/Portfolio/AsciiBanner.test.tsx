@@ -3,11 +3,14 @@ import { fireEvent } from "@testing-library/dom";
 import { act, render, screen } from "@testing-library/react";
 import AnsiFrameRows from "./AnsiFrameRows";
 import AsciiBanner from "./AsciiBanner";
-import { ansiColor, frameText, PROFILE_LINKS, PROFILE_TITLE, renderAnsiBorderCell, renderAnsiFrame, serializeAnsiFrame, STYLE_NAMES, STYLE_TICKS, TICK_MS } from "./asciiFrames";
+import BbsPageFrame from "../UI/BbsPageFrame";
+import { ansiColor, frameText, PROFILE_LINKS, PROFILE_TITLE, renderAnsiBorderCell, renderAnsiFrame, serializeAnsiFrame, styleInk, STYLE_NAMES, STYLE_TICKS, TICK_MS } from "./asciiFrames";
 
 function mockMotionPreference(reduced: boolean) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
+    // Node 18 ignores a second defineProperty on window unless the property is writable.
+    writable: true,
     value: jest.fn().mockImplementation(() => ({
       matches: reduced,
       addEventListener: jest.fn(),
@@ -826,7 +829,7 @@ test("previews a visitor name, validates empty input, and resets to the default"
   mockBannerBounds(banner);
 
   fireEvent.click(screen.getByTestId("ansi-frame"), { clientY: 150 });
-  const input = screen.getByRole("textbox", { name: "Name" });
+  const input = screen.getByRole("textbox", { name: "Type your name" });
   expect(input).toHaveFocus();
   expect(input).toHaveAttribute("maxLength", "40");
   fireEvent.change(input, { target: { value: "  Ada   Lovelace  " } });
@@ -835,12 +838,54 @@ test("previews a visitor name, validates empty input, and resets to the default"
   expect(banner).toHaveFocus();
 
   fireEvent.click(banner, { clientY: 150 });
-  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "   " } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Type your name" }), { target: { value: "   " } });
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Please enter a name.");
   expect(screen.getByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Reset" }));
   expect(screen.getByRole("heading", { name: "Héctor Magaña" })).toBeInTheDocument();
+});
+
+test("name prompt shows only its title and wears the active scene's color and border", () => {
+  const originalBounds = HTMLElement.prototype.getBoundingClientRect;
+  const bounds = jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("ascii-banner__dialog")) return { width: 320, height: 320 } as DOMRect;
+    return originalBounds.call(this);
+  });
+  try {
+    render(<BbsPageFrame><AsciiBanner /></BbsPageFrame>);
+    toggleControls();
+    fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
+    fireEvent.keyDown(screen.getByRole("region", { name: "Animated ANSI name banner" }), { key: "Enter" });
+
+    const dialog = screen.getByRole("dialog", { name: "Type your name" });
+    expect(dialog.querySelectorAll("h2")).toHaveLength(1);
+    expect(dialog.querySelectorAll("label, p")).toHaveLength(0);
+    expect(dialog.closest<HTMLElement>(".bbs-page-frame")!.style.getPropertyValue("--bbs-ink")).toBe(styleInk(6));
+
+    const top = dialog.querySelector(".bbs-page-frame__top")!;
+    const columns = top.querySelectorAll("span").length;
+    const rows = dialog.querySelector(".bbs-page-frame__left")!.querySelectorAll("span").length;
+    const expectBorderAt = (tick: number) => expect(Array.from(top.querySelectorAll("span"), (cell) => cell.style.color))
+      .toEqual(Array.from({ length: columns }, (_, x) => {
+        const sample = document.createElement("span");
+        sample.style.color = ansiColor(renderAnsiBorderCell(6, x, 0, columns, rows, tick).fg);
+        return sample.style.color;
+      }));
+    expectBorderAt(0);
+    act(() => { jest.advanceTimersByTime(TICK_MS * 3); });
+    expectBorderAt(3);
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Pause animations" }));
+    fireEvent.keyDown(screen.getByRole("region", { name: "Animated ANSI name banner" }), { key: "Enter" });
+    const pausedTop = () => screen.getByRole("dialog").querySelector(".bbs-page-frame__top")!.innerHTML;
+    const whenPaused = pausedTop();
+    act(() => { jest.advanceTimersByTime(TICK_MS * 3); });
+    expect(pausedTop()).toBe(whenPaused);
+  } finally {
+    bounds.mockRestore();
+  }
 });
 
 test("traps dialog focus, closes on Escape, and discards an unsubmitted change", () => {
@@ -849,7 +894,7 @@ test("traps dialog focus, closes on Escape, and discards an unsubmitted change",
   mockBannerBounds(banner);
   toggleControls();
   fireEvent.click(banner, { clientY: 150 });
-  const input = screen.getByRole("textbox", { name: "Name" });
+  const input = screen.getByRole("textbox", { name: "Type your name" });
   const firstButton = screen.getByRole("button", { name: "Close name dialog" });
   expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
   firstButton.focus();
@@ -964,6 +1009,32 @@ test("the banner's own border matches the standalone border renderer", () => {
       expect(frame[y][x]).toEqual(renderAnsiBorderCell(style, x, y, 72, height, 37));
     }
   }
+});
+
+test("every style's ink is a color its own border shows and is readable on black", () => {
+  const [width, height] = [129, 42];
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+      .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const problems: string[] = [];
+  STYLE_NAMES.forEach((name, style) => {
+    const ink = styleInk(style);
+    let matching = 0;
+    let total = 0;
+    for (let tick = 0; tick < STYLE_TICKS; tick += 15) {
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += y === 0 || y === height - 1 ? 1 : width - 1) {
+          total += 1;
+          if (ansiColor(renderAnsiBorderCell(style, x, y, width, height, tick).fg) === ink) matching += 1;
+        }
+      }
+    }
+    if (matching / total < 0.02) problems.push(`${name}: ${ink} is ${(100 * matching / total).toFixed(1)}% of its border`);
+    if ((luminance(ink) + 0.05) / 0.05 < 4.5) problems.push(`${name}: ${ink} is too dark`);
+  });
+  expect(problems).toEqual([]);
 });
 
 test("maps xterm color indexes to hex colors", () => {

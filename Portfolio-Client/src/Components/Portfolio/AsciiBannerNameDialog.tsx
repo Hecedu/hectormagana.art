@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { BbsBorder } from "../UI/BbsPageFrame";
 import { cleanTerminalName } from "./asciiFrames";
 
 type Props = {
@@ -9,7 +10,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Modal prompt that lets a visitor preview their own name on the banner. */
+/** Full-screen prompt that lets a visitor preview their own name on the banner. */
 export default function AsciiBannerNameDialog({ name, onSubmit, onReset, onClose }: Props) {
   const [draft, setDraft] = useState(name);
   const [error, setError] = useState("");
@@ -18,6 +19,8 @@ export default function AsciiBannerNameDialog({ name, onSubmit, onReset, onClose
 
   useEffect(() => {
     inputRef.current?.focus();
+    // Typing replaces the current name.
+    inputRef.current?.select();
   }, []);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -55,27 +58,23 @@ export default function AsciiBannerNameDialog({ name, onSubmit, onReset, onClose
     <div className="ascii-banner__overlay">
       <div
         ref={dialogRef}
-        className="ascii-banner__dialog"
+        className="bbs-screen ascii-banner__dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ascii-banner-dialog-title"
-        aria-describedby="ascii-banner-dialog-description"
         onKeyDown={handleKeyDown}
       >
-        <div className="ascii-banner__dialog-heading">
-          <h2 id="ascii-banner-dialog-title">Your name on the BBS</h2>
-          <button type="button" className="ascii-banner__close" onClick={onClose} aria-label="Close name dialog">×</button>
-        </div>
-        <p id="ascii-banner-dialog-description">Type a name to preview it in every animation style.</p>
-        <form onSubmit={submit}>
-          <label htmlFor="ascii-banner-name-input">Name</label>
+        <button type="button" className="bbs-close" onClick={onClose} aria-label="Close name dialog">×</button>
+        <form className="ascii-banner__prompt" onSubmit={submit}>
+          <h2 id="ascii-banner-dialog-title">Type your name</h2>
           <input
             ref={inputRef}
-            id="ascii-banner-name-input"
             type="text"
             value={draft}
             maxLength={40}
             autoComplete="off"
+            spellCheck={false}
+            aria-labelledby="ascii-banner-dialog-title"
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "ascii-banner-error" : undefined}
             onChange={(event) => { setDraft(event.target.value); setError(""); }}
@@ -86,6 +85,7 @@ export default function AsciiBannerNameDialog({ name, onSubmit, onReset, onClose
             <button type="button" onClick={onReset}>Reset</button>
           </div>
         </form>
+        <BbsBorder />
       </div>
     </div>
   );

@@ -68,10 +68,12 @@ export default function AsciiBanner() {
     return () => window.clearInterval(clock);
   }, [playing]);
 
-  // Keep the page border in step with the banner.
+  // Keep the page border in step with the banner. The banner holds still behind the name prompt,
+  // so the frame's own clock carries the border on meanwhile, unless the visitor paused it.
+  const handOffBorder = dialogOpen && !paused;
   useEffect(() => {
-    reportBorder?.({ style: styleIndex, tick, reducedMotion });
-  }, [reportBorder, styleIndex, tick, reducedMotion]);
+    reportBorder?.(handOffBorder ? null : { style: styleIndex, tick, reducedMotion });
+  }, [reportBorder, handOffBorder, styleIndex, tick, reducedMotion]);
 
   useEffect(() => () => reportBorder?.(null), [reportBorder]);
 
@@ -165,7 +167,7 @@ export default function AsciiBanner() {
     <>
       <section
         ref={bannerRef}
-        className={`ascii-banner ascii-banner--${styleIndex}`}
+        className="ascii-banner"
         aria-label="Animated ANSI name banner"
         aria-describedby="ascii-banner-instructions"
         tabIndex={0}

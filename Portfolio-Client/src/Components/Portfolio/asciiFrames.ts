@@ -8,7 +8,7 @@
  *   ansiStage   the surface a frame is painted on, and the Scene contract
  *   ansiScenes  the animation styles
  */
-import { AnsiCell, AnsiFrame, clamp } from "./ansiCells";
+import { AnsiCell, AnsiFrame, ansiColor, clamp } from "./ansiCells";
 import { bannerLayout } from "./ansiLayout";
 import { SCENES } from "./ansiScenes";
 import { Stage } from "./ansiStage";
@@ -17,6 +17,11 @@ export type { AnsiCell, AnsiFrame } from "./ansiCells";
 export { ansiColor, cleanTerminalName, frameText, sameCell, serializeAnsiFrame } from "./ansiCells";
 
 export const STYLE_NAMES: readonly string[] = SCENES.map((scene) => scene.name);
+
+/** CSS color for the links and controls shown with a style; `BbsPageFrame` provides it as `--bbs-ink`. */
+export function styleInk(style: number) {
+  return ansiColor(SCENES[style].ink);
+}
 
 export const PROFILE_LINKS = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/hecedu/" },

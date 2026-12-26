@@ -1,7 +1,7 @@
 /**
  * The animation styles. Each scene owns its palette and three painters: the border,
  * the backdrop behind the name, and the block lettering. A scene's position in
- * SCENES is its style index, which the `.ascii-banner--N` CSS classes also use.
+ * SCENES is its style index.
  *
  * Scenery covers the stage: columns 2 to width - 3 and rows 2 to footerTop - 2.
  */
@@ -46,6 +46,7 @@ function depth(y: number, artTop: number, artHeight: number) {
 const chromaticFrame: Scene = {
   name: "Chromatic frame",
   palette: [196, 202, 220, 46, 51, 201],
+  ink: 46,
   // Chromatic ribbons chase clockwise around the whole frame.
   border(cell, { edge, corner }, tick, palette) {
     const ribbon = mod(edge - tick * 2, 25);
@@ -85,6 +86,7 @@ const chromaticFrame: Scene = {
 const dissolveMosaic: Scene = {
   name: "Dissolve mosaic",
   palette: [201, 165, 93, 39, 51, 231],
+  ink: 201,
   // Mosaic fragments dissolve and reassemble in small clusters.
   border(cell, { edge, corner }, tick, palette) {
     const cluster = hash(Math.floor(edge / 3), Math.floor(tick / 3), 1) % 9;
@@ -124,6 +126,7 @@ const dissolveMosaic: Scene = {
 const clockSweep: Scene = {
   name: "Clock sweep",
   palette: [220, 208, 201, 93, 51, 231],
+  ink: 201,
   // A radial clock hand sweeps the same direction as the scene.
   border(cell, { x, y, width, height, corner }, tick) {
     const angle = mod(Math.atan2(x - (width - 1) / 2, (height - 1) / 2 - y), Math.PI * 2);
@@ -164,6 +167,7 @@ const PRISM_LETTER_COLORS = [45, 51, 201, 231];
 const prismaticWave: Scene = {
   name: "Prismatic wave",
   palette: [21, 27, 33, 45, 51, 201],
+  ink: 51,
   // The prismatic wave bends through both axes.
   border(cell, { x, y, width, corner }, tick, palette) {
     const wave = Math.sin(Math.abs(x - width / 2) * 0.5 + y * 0.75 - tick * 0.8);
@@ -210,6 +214,7 @@ const prismaticWave: Scene = {
 const risingFlames: Scene = {
   name: "Rising flames",
   palette: [88, 124, 160, 196, 202, 208, 214, 220, 226],
+  ink: 208,
   // Heat rises along the sides, with embers at the top.
   border(cell, { x, y, height, top, bottom, corner }, tick) {
     const rise = height - 1 - y;
@@ -292,6 +297,7 @@ const GEM_LETTER_COLORS = [51, 159, 201, 165, 45];
 const gemGlow: Scene = {
   name: "Gem Glow",
   palette: [27, 33, 39, 45, 51, 129, 165, 201, 231],
+  ink: 45,
   // Faceted gems pulse and catch moving glints.
   border(cell, { edge, corner }, tick, palette) {
     const facet = mod(edge, 11);
@@ -349,6 +355,7 @@ const MATRIX_TRAIL_GLYPHS = ["0", "1", "┊", "¦"];
 const matrix: Scene = {
   name: "Matrix",
   palette: [22, 28, 34, 40, 46, 82, 118, 231],
+  ink: 46,
   // Matrix code streams downward on the vertical rails.
   border(cell, { x, y, width, edge, horizontal, corner }, tick) {
     const column = x === 0 ? 0 : x === width - 1 ? 1 : Math.floor(x / 2);
@@ -389,6 +396,7 @@ const SNOW_PEAKS = [
 const snowFall: Scene = {
   name: "Snow Fall",
   palette: [24, 31, 38, 45, 117, 153, 159, 231],
+  ink: 153,
   // Snow falls down the sides and collects on the bottom rail.
   border(cell, { x, y, bottom, corner }, tick) {
     const flake = mod(y - Math.floor(tick * 0.32) + hash(x, 0, 7), 9);
@@ -465,6 +473,7 @@ const AUTUMN_LETTER_COLORS = [220, 214, 208, 202, 231];
 const autumnLeaves: Scene = {
   name: "Autumn Leaves",
   palette: [88, 124, 160, 166, 172, 202, 208, 214, 220],
+  ink: 208,
   // Leaves tumble down the sides into an autumn floor.
   border(cell, { x, y, edge, bottom, corner }, tick, palette) {
     const fall = mod(y - Math.floor(tick * 0.25) + hash(x, 0, 8), 12);
@@ -519,6 +528,7 @@ const COSMOS_LETTER_COLORS = [201, 159, 51, 231];
 const theCosmos: Scene = {
   name: "The Cosmos",
   palette: [17, 18, 54, 93, 129, 165, 201, 51, 231],
+  ink: 201,
   // Stars orbit the perimeter and flare as they pass.
   border(cell, { edge, perimeter, corner }, tick) {
     const orbit = mod(edge - tick * 1.4, perimeter);
@@ -569,6 +579,7 @@ const INVADER_LETTER_COLORS = [46, 51, 201, 226];
 const spaceInvaders: Scene = {
   name: "Space Invaders",
   palette: [21, 51, 46, 201, 226, 231],
+  ink: 51,
   // Invader formation marches while lasers cross the rails.
   border(cell, { x, y, top, bottom, horizontal, corner }, tick) {
     const march = Math.round(Math.sin(tick * 0.1) * 2);
@@ -648,6 +659,7 @@ const PACMAN_PAIR_WIDTH = 14;
 const pacman: Scene = {
   name: "Pacman",
   palette: [226, 220, 39, 201, 196, 231],
+  ink: 226,
   narrowLetters: true,
   // A lit trail travels around the dotted frame.
   border(cell, { edge, perimeter, corner }, tick) {
@@ -740,6 +752,7 @@ const STORM_LETTER_COLORS = [33, 45, 159, 231];
 const thunderStorm: Scene = {
   name: "Thunder Storm",
   palette: [17, 18, 24, 33, 45, 231],
+  ink: 33,
   // Rain runs down the sides; the thunder flash lights everything.
   border(cell, { x, y, top, horizontal, corner }, tick) {
     const flash = thunderFlash(tick);
@@ -802,6 +815,7 @@ const PENDULUM_LETTER_COLORS = [45, 159, 231];
 const pendulum: Scene = {
   name: "Pendulum",
   palette: [24, 31, 38, 45, 159, 231],
+  ink: 31,
   // Fixed pivots and moving floor reflections frame the swinging bobs.
   border(cell, { x, y, width, top, bottom, horizontal, corner }, tick) {
     const count = pendulumCount(width);
@@ -871,6 +885,7 @@ const inSunbeam = (x: number, y: number, tick: number) => mod(x + y - tick * 0.4
 const mayanRuins: Scene = {
   name: "Mayan Ruins",
   palette: [28, 34, 40, 240, 244, 248, 252, 220],
+  ink: 220,
   // Stone rails meet a grassy base, with gold sunlight passing over them.
   border(cell, { x, y, height, edge, bottom, horizontal, corner }, tick) {
     const sunlit = inSunbeam(x, y, tick);
@@ -944,6 +959,7 @@ const CANDLE_WAX = ["▐█▌"];
 const candlesInTheDark: Scene = {
   name: "Candles in the dark",
   palette: [52, 88, 124, 166, 208, 226, 231],
+  ink: 226,
   // The border brightens as the candles are lit.
   border(cell, { width, edge, perimeter, corner }, tick) {
     const light = candleLight(tick, candleAt(edge, perimeter, width));
@@ -1000,6 +1016,7 @@ const GLOBE_LETTER_COLORS = [45, 51, 159];
 const earthGlobe: Scene = {
   name: "Earth globe",
   palette: [17, 18, 24, 31, 38, 45, 46, 231],
+  ink: 46,
   // Rotating land and sea bands circle the globe.
   border(cell, { y, edge, corner }, tick, palette) {
     const longitude = edge * 0.13 + tick * 0.045;
@@ -1151,6 +1168,7 @@ function sandstone(s: Stage, left: number, right: number, top: number, ground: n
 const utahArches: Scene = {
   name: "Utah Arches",
   palette: [52, 88, 130, 166, 172, 208, 215, 222, 226],
+  ink: 208,
   // Layered sandstone, with windblown grains and the sun passing along the top rail.
   border(cell, { x, y, width, edge, top, corner }, tick) {
     const sunlit = top && Math.abs(x - desertSunX(tick, width)) < 4;
@@ -1248,6 +1266,7 @@ const inFog = (x: number, y: number, tick: number, threshold: number) =>
 const goldenGate: Scene = {
   name: "Golden Gate",
   palette: [124, 160, 166, 202, 208, 24, 31, 38, 245, 250, 255],
+  ink: 202,
   // Orange steel with fog drifting past and traffic crossing the bottom rail.
   border(cell, { edge, bottom, corner }, tick) {
     const fog = Math.sin(edge * 0.15 - tick * 0.08) > 0.6;
@@ -1339,6 +1358,7 @@ const windowLit = (x: number, y: number, tick: number) =>
 const empireState: Scene = {
   name: "Empire State",
   palette: [17, 60, 67, 110, 178, 220, 226, 196, 33, 231],
+  ink: 220,
   // Office windows flicker around the frame while elevators climb the sides.
   border(cell, { x, y, width, edge, top, horizontal, corner }, tick) {
     const elevator = !horizontal && mod(y + Math.floor(tick * 0.5), 12) < 2;
@@ -1431,6 +1451,7 @@ function palm(s: Stage, x: number, base: number, tall: number, lean: number, tru
 const oahuSunset: Scene = {
   name: "Oahu Sunset",
   palette: [54, 90, 126, 162, 198, 204, 209, 215, 221, 227, 31, 38],
+  ink: 204,
   // The sky's colors run down the sides into surf rolling along the bottom rail.
   border(cell, { x, y, height, edge, bottom, corner }, tick) {
     const surf = bottom && mod(x + Math.floor(tick * 0.4), 7) < 3;
@@ -1522,6 +1543,7 @@ const CLOUD = ["  ▄▄▄▄  ", "▄██████▄"];
 const salvadoreanVista: Scene = {
   name: "Salvadorean Vista",
   palette: [22, 28, 34, 70, 27, 33, 117, 220, 231],
+  ink: 33,
   // Blue, white, and blue bands like the flag, with clouds drifting along the rails.
   border(cell, { y, height, edge, bottom, horizontal, corner }, tick) {
     const cloud = mod(edge - Math.floor(tick * 0.5), 19) < 3;
@@ -1646,6 +1668,7 @@ function viceSun(s: Stage, horizon: number, radius: number) {
 const leonidaVice: Scene = {
   name: "Leonida Vice",
   palette: [53, 91, 127, 163, 199, 205, 209, 215, 227, 44, 51],
+  ink: 199,
   // Pink and teal neon tubes chase around the frame and flicker.
   border(cell, { edge, corner }, tick) {
     const tube = mod(edge - tick, 16);
