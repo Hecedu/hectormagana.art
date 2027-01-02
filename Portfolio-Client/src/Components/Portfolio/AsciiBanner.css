@@ -22,6 +22,17 @@
   user-select: none;
 }
 
+/* For browsers set to a minimum font size larger than the grid needs (`fitAnsiFrame.ts`). The frame keeps
+   its full size in the layout, so that nothing is cut off, and is drawn smaller around its top center. */
+.ascii-banner__frame--scaled {
+  position: relative;
+  left: 50%;
+  max-width: none;
+  margin-inline: 0;
+  transform: translateX(-50%) scale(var(--ansi-scale));
+  transform-origin: top center;
+}
+
 /* One grid cell for a symbol from a fallback font: it stays centered and cannot move its neighbours.
    Positioned so that a symbol wider than its cell is not cut off by the next cell's background. */
 .ascii-banner__cell {
