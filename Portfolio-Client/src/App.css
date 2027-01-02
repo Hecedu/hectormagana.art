@@ -451,6 +451,180 @@ body {
   font-weight: 700;
 }
 
+.pluma-plot-card {
+  container-type: inline-size;
+  overflow: hidden;
+  /* !important beats Bootstrap's bg-black from the shared card style. */
+  background-color: #1c1c1c !important;
+  color: #ecebe6;
+}
+
+/* PlumaPlot's typeface. The button keeps the one of the other cards. */
+.pluma-plot-card__lockup,
+.pluma-plot-card__equations,
+.pluma-plot-card__description {
+  font-family: 'EB Garamond', Garamond, serif;
+}
+
+/* Like a window of the app, the graph and the sidebar reach the edges. */
+.grid-card > .pluma-plot-card {
+  padding: 0 !important;
+}
+
+.pluma-plot-card__window {
+  display: grid;
+  grid-template-rows: minmax(5.25rem, 1fr) auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The view box always fits, and the plane around it fills the rest of the pane. */
+.pluma-plot-card__plane {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  /* Takes its height from the card instead of adding to it. */
+  contain: size;
+  overflow: visible;
+}
+
+.pluma-plot-card__plane path {
+  vector-effect: non-scaling-stroke;
+}
+
+.pluma-plot-card__grid {
+  fill: none;
+  stroke: #232323;
+}
+
+.pluma-plot-card__grid--major {
+  stroke: #303030;
+}
+
+.pluma-plot-card__axes {
+  fill: none;
+  stroke: #6a6a6a;
+}
+
+.pluma-plot-card__curve {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.pluma-plot-card__ticks {
+  display: none;
+  fill: #a5a49e;
+  font: 0.4px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.pluma-plot-card__sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #1f1f1f;
+  border-top: 1px solid #3b3b3b;
+}
+
+.pluma-plot-card__lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.75rem;
+}
+
+.pluma-plot-card__lockup img {
+  width: 2.875rem;
+  height: 2.875rem;
+}
+
+.pluma-plot-card__lockup h2 {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.pluma-plot-card__equation {
+  display: flex;
+  border-top: 1px solid #353535;
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  text-align: left;
+}
+
+.pluma-plot-card__equation:last-child {
+  border-bottom: 1px solid #353535;
+}
+
+.pluma-plot-card__equation > :first-child {
+  flex: 0 0 2rem;
+  color: #141414;
+  font: 600 0.75rem/1.625rem -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  text-align: center;
+}
+
+.pluma-plot-card__equation > :last-child {
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+
+/* Keeps the rows at the same height. */
+.pluma-plot-card__equation sup {
+  line-height: 0;
+}
+
+.pluma-plot-card__about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  padding: 0.45rem 0.75rem 0.6rem;
+}
+
+.pluma-plot-card__about .pluma-plot-card__description {
+  margin-bottom: 0.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+@container (min-width: 30rem) {
+  .pluma-plot-card__window {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .pluma-plot-card__ticks {
+    display: block;
+  }
+
+  .pluma-plot-card__sidebar {
+    border-top: none;
+    border-left: 1px solid #3b3b3b;
+  }
+
+  .pluma-plot-card__lockup {
+    padding-block: 0.6rem;
+  }
+
+  .pluma-plot-card__lockup img {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .pluma-plot-card__equation {
+    line-height: 2rem;
+  }
+
+  .pluma-plot-card__equation > :first-child {
+    line-height: 2rem;
+  }
+}
+
 @media (min-width: 992px) {
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
